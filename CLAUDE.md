@@ -12,8 +12,11 @@ short list of things that are easy to get wrong here.
 - **Teal palette only.** `accent-500` (#0B7A73 turquoise) is reserved for primary
   CTAs and nothing else. It replaced the original bronze #B08968 in Aug 2026 —
   that colour sat outside the palette and never met AA against white.
-- `.surface-dark` belongs to hero / impact-stats / programs / footer. Long-form
-  Arabic body copy never sits on a dark or glowing surface.
+- **The whole app is dark-only** (client-directed, Aug 2026): public site and
+  dashboard, no theme toggle. This supersedes the earlier light-first rule that
+  reserved `.surface-dark` for hero / impact-stats / programs / footer and kept
+  long-form Arabic body off dark surfaces. See the `bedar` skill
+  (`.claude/skills/bedar/`) for the current design rules.
 - Voice: warm, credible, first-person plural (نعمل، نستقطب). No jargon, no
   hyperbole, **no emoji in site copy**.
 
@@ -67,8 +70,11 @@ indexes, triggers and RLS policies in the same file that creates it.
   `RichText` renders blocks as React elements, and dashboard-authored HTML
   through `dangerouslySetInnerHTML` would make every editor account an XSS
   vector. RLS does not help there: an editor is authorised to write.
-- The public site does **not** read Supabase. The dashboard writes to it and the
-  Phase 6 publish pipeline writes `src/content/` back into the repo.
+- The public site **does** read published content live from Supabase, over
+  plain PostgREST `fetch` with the anon key (no `supabase-js`, so the bundle rule
+  above still holds). `src/content/` is only the fallback floor. The planned
+  Phase 6 publish pipeline was not built. Merge rules: `bedar` skill,
+  `references/content-and-pages.md`.
 
 ## Dashboard rules (Phase 5)
 
