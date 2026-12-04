@@ -31,10 +31,12 @@ npm install
 npm run dev
 ```
 
-The **public site runs with no backend** — its content comes from `src/content/`,
-and it stays that way by design: the dashboard writes to Supabase, and the Phase 6
-publish pipeline writes those files back into the repo. Supabase is needed only to
-sign in to `/admin`.
+The public site reads published content live from Supabase (plain PostgREST
+`fetch`, no `supabase-js` in the public bundle). With **no Supabase variables set
+it still builds and runs entirely off the `src/content/` seed**, which is also the
+fallback when the database is unreachable. Supabase is required to sign in to
+`/admin`. Project knowledge for developers and AI assistants is in
+`.claude/skills/bedar/`.
 
 | Script                             | What it does                                                                   |
 | ---------------------------------- | ------------------------------------------------------------------------------ |
@@ -99,8 +101,9 @@ Non-negotiables:
 - **Teal only**, plus one saturated turquoise (`accent-500`, #0B7A73) reserved for
   primary CTAs. `accent-400` is the vivid tint for glows and gradients and cannot
   carry white text.
-- **Dark surfaces** (`.surface-dark`) are for hero / impact-stats / programs /
-  footer only. Long-form Arabic body always sits on light `bg-app`.
+- **Dark-only.** The public site and the dashboard are both dark (client request,
+  Aug 2026); there is no light theme or toggle. The earlier "dark surfaces only
+  for hero/footer" rule no longer applies.
 - **Motion** 140–560ms on `cubic-bezier(0.2,0,0,1)`. Everything respects
   `prefers-reduced-motion`.
 
