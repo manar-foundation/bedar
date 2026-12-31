@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 import { canRead, selectPublic } from '../lib/supabase-rest.js';
 import { NOINDEX_CONTENT, isNoindexPath } from '../src/content/noindex-paths.js';
-import { requestOrigin, siteOrigin } from '../lib/site-url.js';
+import { canonicalOrigin, requestOrigin, siteOrigin } from '../lib/site-url.js';
 import { injectIntoShell } from '../lib/head-injection.js';
+import { injectPageMeta, resolvePage } from '../lib/page-meta.js';
 import { mergeSettings } from '../src/utils/merge-settings.js';
 
 /* ================================================================
@@ -29,6 +30,13 @@ import { mergeSettings } from '../src/utils/merge-settings.js';
    before the response leaves the server. They still come from
    `site_settings` — the dashboard is still the only place any of it
    is edited (client notes §5, §6). Only the TIMING changed.
+
+   AND THE PAGE'S OWN IDENTITY
+   ----------------------------------------------------------------
+   Title, description, canonical, share card, noindex, dashboard
+   redirects and the 404 status are decided per URL in
+   `lib/page-meta.js`, for the same reason: WhatsApp, Facebook and
+   LinkedIn read this response and nothing after it.
 
    THE BROWSER STILL DOES ITS HALF
    ----------------------------------------------------------------
@@ -58,8 +66,12 @@ import { mergeSettings } from '../src/utils/merge-settings.js';
    the page Search Console fetches.
    ================================================================ */
 
-/** Not an error — the one route that must not be injected into. */
-class SkipInjection extends Error {}
+// Short shared cache so an edit in the dashboard shows up quickly, with
+// a long stale window so no visitor waits on a cold function or a slow
+// read. The browser is told not to hold its own copy — the CDN is the
+// cache here, and a returning visitor should get the current tags.
+const CACHE_NORMAL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400';
+const CACHE_SHORT = 'public, max-age=0, s-maxage=10';
 
 /** The built shell, cached for the life of the warm instance. */
 let shellCache = null;
@@ -167,23 +179,45 @@ function isDashboard(pathname) {
 }
 
 /**
- * `<meta name="robots">` for a route held back from search.
+ * `<meta name="robots">` for a route held back in code.
  *
- * Written here rather than by React for the same reason the rest of
- * this file exists: the fetchers that decide whether a URL gets
- * listed read the raw response and do not run JavaScript, so a tag
- * added after mount is a tag they never see.
- *
- * Injected on its OWN, before and independently of the settings
- * injection, because the two must not share a failure: a database
- * that is unreachable costs the site its tag manager for one request
- * — it must never cost a held-back page its noindex and quietly put
- * it in the index. See `src/content/noindex-paths.js`.
+ * The normal path writes this through `injectPageMeta`, together with
+ * the dashboard's own hide-from-search switch. This is the fallback
+ * for when that path fails: an unreachable database costs the page its
+ * share card for one request — it must never cost a held-back page its
+ * noindex and quietly put it in the index.
  */
 function injectRobots(html, pathname) {
   if (!isNoindexPath(pathname)) return html;
   const tag = `<meta name="robots" content="${NOINDEX_CONTENT}" data-bedar-injected="robots">`;
   return html.replace('</head>', `  ${tag}\n  </head>`);
+}
+
+/** Resolve the URL, or `null` when even that failed. */
+async function resolve(req, pathname, settings) {
+  if (!canRead()) return null;
+  try {
+    // Without the settings row the canonical host is unknown, and a
+    // wrong canonical is worse than none.
+    const origin = settings ? canonicalOrigin(req, settings.organization) : '';
+    return await resolvePage(pathname, { origin });
+  } catch (err) {
+    console.error('document: could not resolve', pathname, '—', err.message);
+    return null;
+  }
+}
+
+/**
+ * A dashboard redirect's `Location`, percent-encoded (Arabic slugs are
+ * legal, header bytes are not) and carrying the visitor's own query
+ * string, so campaign links keep their UTM tags.
+ */
+function redirectTarget(to, search) {
+  const url = new URL(to, 'https://internal.invalid');
+  for (const [key, value] of new URLSearchParams(search)) {
+    if (!url.searchParams.has(key)) url.searchParams.append(key, value);
+  }
+  return to.startsWith('/') ? `${url.pathname}${url.search}${url.hash}` : url.href;
 }
 
 export default async function handler(req, res) {
@@ -199,21 +233,41 @@ export default async function handler(req, res) {
     return res.status(500).send('Site shell unavailable\n');
   }
 
-  const pathname = (() => {
+  const { pathname, search } = (() => {
     try {
-      return new URL(req.url, origin).pathname;
+      return new URL(req.url, origin);
     } catch {
-      return '/';
+      return { pathname: '/', search: '' };
     }
   })();
 
-  // Before the try: a settings failure must not take the robots tag
-  // with it.
-  let html = injectRobots(shell, pathname);
+  res.setHeader('content-type', 'text/html; charset=utf-8');
 
+  if (isDashboard(pathname)) {
+    res.setHeader('cache-control', CACHE_NORMAL);
+    return res.status(200).send(shell);
+  }
+
+  const stored = await loadSettings().catch((err) => {
+    console.error('document: settings could not be read —', err.message);
+    return null;
+  });
+  const page = await resolve(req, pathname, stored);
+
+  if (page?.redirect) {
+    res.setHeader('cache-control', CACHE_SHORT);
+    res.setHeader('location', redirectTarget(page.redirect.to, search));
+    return res.status(page.redirect.status).send('');
+  }
+
+  let html = shell;
   try {
-    if (isDashboard(pathname)) throw new SkipInjection();
-    const settings = mergeSettings(await loadSettings());
+    const settings = mergeSettings(stored);
+    html = page
+      ? injectPageMeta(html, page.meta, {
+          siteName: settings.legalName || settings.name || '',
+        })
+      : injectRobots(html, pathname);
     html = injectIntoShell(html, settings, {
       origin,
       fallbackLogo: logoFromShell(shell),
@@ -222,17 +276,14 @@ export default async function handler(req, res) {
     // The page still works: the browser half injects everything from
     // the same settings a moment later. What is lost is only what a
     // non-executing fetcher would have seen.
-    if (!(err instanceof SkipInjection)) {
-      console.error('document: serving the shell without injection —', err.message);
-    }
+    console.error('document: serving the shell without injection —', err.message);
+    html = injectRobots(shell, pathname);
   }
 
-  res.setHeader('content-type', 'text/html; charset=utf-8');
-  // Short shared cache so an edit in the dashboard shows up quickly,
-  // with a long stale window so no visitor ever waits on a cold
-  // function or a slow settings read. The browser is told not to
-  // hold its own copy — the CDN is the cache here, and a returning
-  // visitor should get the current tags.
-  res.setHeader('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400');
-  return res.status(200).send(html);
+  // A page published a moment ago must not keep answering 404 from the
+  // CDN, and a response built without the database must not outlive the
+  // outage. Everything else gets the long stale window.
+  const settled = stored && page && !page.degraded && page.status === 200;
+  res.setHeader('cache-control', settled ? CACHE_NORMAL : CACHE_SHORT);
+  return res.status(page?.status ?? 200).send(html);
 }

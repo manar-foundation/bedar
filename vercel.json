@@ -1,6 +1,8 @@
 {
   "redirects": [
-    { "source": "/program/:path*", "destination": "/programs/:path*", "permanent": true }
+    { "source": "/program/:path*", "destination": "/programs/:path*", "permanent": true },
+    { "source": "/programs/usus-syria", "destination": "/osos", "permanent": true },
+    { "source": "/programs/osos", "destination": "/osos", "permanent": true }
   ],
   "functions": {
     "api/html.js": { "includeFiles": "dist/shell.html" }

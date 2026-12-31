@@ -1,5 +1,5 @@
 import { readSetting } from '../lib/supabase-rest.js';
-import { siteOrigin } from '../lib/site-url.js';
+import { canonicalOrigin } from '../lib/site-url.js';
 
 /* ================================================================
    GET /robots.txt  →  this handler (see the rewrite in vercel.json).
@@ -31,11 +31,14 @@ import { siteOrigin } from '../lib/site-url.js';
 const FALLBACK = 'User-agent: *\nAllow: /\n\nSitemap: %SITE_URL%/sitemap.xml\n';
 
 export default async function handler(req, res) {
-  const origin = siteOrigin(req);
-
+  let origin = canonicalOrigin(req);
   let body = FALLBACK;
   try {
-    const seo = await readSetting('seo');
+    const [seo, organization] = await Promise.all([
+      readSetting('seo'),
+      readSetting('organization').catch(() => null),
+    ]);
+    origin = canonicalOrigin(req, organization);
     const stored = typeof seo?.robotsTxt === 'string' ? seo.robotsTxt.trim() : '';
     if (stored) body = stored;
   } catch (err) {

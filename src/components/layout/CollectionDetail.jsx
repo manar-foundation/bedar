@@ -41,10 +41,11 @@ export function CollectionDetail({
   // item's SEO or nothing — the redirect below happens after.
   useSeo(
     item
-      ? (item.seo ?? {
-          title: `${item.title} | منصة بدار للريادة المجتمعية`,
-          description: item.excerpt,
-        })
+      ? {
+          // Same fallbacks as the server — see `lib/page-meta.js`.
+          title: item.seo?.title ?? `${item.title} | منصة بدار للريادة المجتمعية`,
+          description: item.seo?.description ?? item.excerpt,
+        }
       : {},
   );
 
