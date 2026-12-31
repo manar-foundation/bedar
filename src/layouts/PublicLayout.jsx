@@ -83,47 +83,64 @@ import { NOINDEX_CONTENT, isNoindexPath } from '@content/noindex-paths.js';
  * `SiteIntegrations.jsx`.
  */
 /**
- * Keep `<meta name="robots">` in step with the route.
- *
- * The tag that MATTERS is the one `api/html.js` writes into the
- * document before it is sent — a crawler deciding whether to list a
- * URL does not run this code. This is the browser half, and it earns
- * its place on one case: a visitor who lands anywhere else and then
- * clicks through to a held-back page gets no fresh document, so
- * without this the SPA would carry the previous route's robots state.
- *
- * The server's tag is adopted rather than duplicated — it is matched
- * by name, and only removed on a route that is not held back, which
- * is why `data-bedar-injected` is not the selector here.
+ * What the server said about the URL this document was requested for.
+ * Read once, before anything here touches the head: `api/html.js`
+ * knows the dashboard's canonical and hide-from-search fields, the
+ * browser does not, so its answer has to survive the first render.
  */
-function useRobotsTag(pathname) {
-  const noindex = isNoindexPath(pathname);
+const served = {
+  pathname: window.location.pathname,
+  robots: document.querySelector('meta[name="robots"]')?.content ?? '',
+  canonical: document.querySelector('link[rel="canonical"]')?.href ?? '',
+};
 
+/**
+ * Keep `<meta name="robots">` and the canonical in step with the route.
+ *
+ * The tags that MATTER are the ones the server wrote — a crawler gets
+ * a fresh document per URL. This is the browser half, for the visitor
+ * who lands on one page and clicks through to another: without it the
+ * SPA would carry the previous route's robots state and canonical.
+ *
+ * On the served URL the server's values stand. Anywhere else, robots
+ * follows `noindex-paths.js` and the canonical is the route itself, on
+ * the host the server named. Share tags are left alone: the networks
+ * that read them request the URL and never run this.
+ */
+function useHeadTags(pathname) {
   useEffect(() => {
-    const existing = document.querySelector('meta[name="robots"]');
+    const onServedUrl = pathname === served.pathname;
 
-    if (!noindex) {
-      // Only ever remove what this site put there. A robots tag in
-      // the shell itself would be a site-wide decision, not ours.
-      if (existing?.dataset.bedarInjected === 'robots') existing.remove();
-      return undefined;
+    const robots =
+      (onServedUrl && served.robots) || (isNoindexPath(pathname) ? NOINDEX_CONTENT : '');
+    let tag = document.querySelector('meta[name="robots"]');
+    if (robots) {
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute('name', 'robots');
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', robots);
+      tag.dataset.bedarInjected = 'robots';
+    } else if (tag?.dataset.bedarInjected === 'robots') {
+      // Only ever remove what this site put there.
+      tag.remove();
     }
 
-    const tag = existing ?? document.createElement('meta');
-    tag.setAttribute('name', 'robots');
-    tag.setAttribute('content', NOINDEX_CONTENT);
-    tag.dataset.bedarInjected = 'robots';
-    if (!existing) document.head.appendChild(tag);
-
-    return undefined;
-  }, [noindex]);
+    const link = document.querySelector('link[rel="canonical"]');
+    if (link && served.canonical) {
+      link.href = onServedUrl
+        ? served.canonical
+        : new URL(pathname, new URL(served.canonical).origin).href;
+    }
+  }, [pathname]);
 }
 
 export default function PublicLayout() {
   const { pathname } = useLocation();
   const { ready } = useContent();
 
-  useRobotsTag(pathname);
+  useHeadTags(pathname);
 
   const chrome = (
     <>

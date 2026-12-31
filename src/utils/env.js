@@ -2,7 +2,7 @@
    Environment access, in one place.
 
    Only `VITE_*` variables exist in the browser bundle. Server-side
-   secrets (service-role key, GitHub token, Netlify build hook) are
+   secrets (service-role key, GitHub token) are
    NEVER read here — they live in Supabase Edge Functions, which is
    the whole reason the publish pipeline in Phase 6 goes through an
    Edge Function rather than calling the GitHub API from the client.

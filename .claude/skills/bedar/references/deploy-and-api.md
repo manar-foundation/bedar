@@ -6,9 +6,8 @@ Vercel builds from GitHub `main` on every push (`npm run build` → `dist`,
 Node major pinned by `.nvmrc`). Branches get preview deployments.
 `vercel.json` holds: the permanent `/program/*` → `/programs/*` redirect, the
 rewrites below, security headers, and immutable caching for `/assets/*`.
-`netlify.toml` is a leftover from the previous host; Vercel ignores it and it does
-**not** carry the rewrites below, so `/robots.txt` and `/sitemap.xml` only work on
-Vercel.
+Vercel is the only host. The site used to run on Netlify too; that copy is retired
+(2026-12-31), so do not add Netlify configuration back.
 
 **Rewrites, in order (first match wins, and function rewrites come before the SPA
 fallback):**
@@ -141,7 +140,16 @@ Plain `npm run dev` serves no `api/` functions: form fetches 404 and
 
 ## SEO: what lives where
 
-Per-page title/description: `useSeo` (client) + `api/html.js` (server).
+Per-page title/description: `useSeo` (client) + `lib/page-meta.js` (server, called
+by `api/html.js`). Keep the two sets of fallbacks identical.
+
+`lib/page-meta.js` decides everything about a URL: title, description, canonical,
+share card (OG image → cover → the homepage's OG image), noindex, dashboard
+redirects, and **404 for an address that does not exist**. A new route in
+`routes.jsx` must be added to its `STATIC_PAGES`. A failed database read never
+yields a 404. Canonical and sitemap URLs use the dashboard's organisation URL
+(`https://www.bedar.org`), not `SITE_URL`, whose host redirects.
+
 Organisation JSON-LD: edited in إعدادات SEO, emitted by `api/html.js` and
 `SiteSchema`. Redirects: dashboard table + the 301 trigger. noindex for built
 pages: `content/noindex-paths.js` (see `content-and-pages.md`). Known advisory:

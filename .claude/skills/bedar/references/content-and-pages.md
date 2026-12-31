@@ -81,6 +81,9 @@ another:
    listing).
 6. If it should stay out of search until launch, add its paths to
    `content/noindex-paths.js` (see below).
+7. Add the path to `STATIC_PAGES` in `lib/page-meta.js`, or the server answers 404
+   for it. If a row stands behind it, add it to `content/route-aliases.js` too.
+
 No entry in `collection-bodies.js` — neither built page should have one.
 
 ### Page banner photo
@@ -115,8 +118,8 @@ Add the path to `content/noindex-paths.js`. It is enforced **twice on purpose**:
 the server (`api/html.js` writes `<meta name="robots" content="noindex, nofollow">`
 into the document) and the browser. The page still answers normally. Use this for
 *built* pages whose backing row is a draft; for row-backed pages the dashboard's
-`is_hidden_from_search` is the switch (honoured by `api/sitemap.js`). Note that
-flag does not itself emit a robots tag — only the sitemap half exists.
+`is_hidden_from_search` is the switch (honoured by `api/sitemap.js`). It also
+writes the robots tag, through `lib/page-meta.js`.
 To launch such a page: remove its paths from the file and publish the draft
 row. `/osos` has been launched this way and is now indexable; only
 `/osos/thank-you` (the form confirmation) remains held out, on purpose.

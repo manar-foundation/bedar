@@ -8,12 +8,10 @@ import { useEffect } from 'react';
    React 18 has no built-in hoisting for <title> (that landed in 19),
    and pulling in react-helmet for two tags is not worth 4 kB.
 
-   Phase 6 note: crawlers that do not execute JS see only the static
-   `index.html`. Prerendering — Netlify's own, or a build-time
-   crawl — is the fix, and it is a deploy-pipeline concern, not a
-   component one. What matters here is that every page's title and
-   description are DATA (`pages.js`), so whatever mechanism renders
-   them later reads from the same source the dashboard edits.
+   This is the browser half. Readers that do not execute JS (social
+   networks, some crawlers) get the same title and description from
+   `lib/page-meta.js`, written into the response per URL. Both read
+   the same data; keep their fallbacks identical.
 
    The meta tag is created if `index.html` does not already carry
    one, so the description is never silently dropped.

@@ -57,8 +57,8 @@ tree) · `site_settings` · `media` (index over the Storage bucket) · `redirect
   exclusivity (partial unique index + trigger that un-features the previous one),
   `record_version()` (snapshots the row as jsonb on every insert/update/delete,
   skips no-op saves; history has no INSERT/UPDATE policy for any client role).
-- `is_hidden_from_search` is one switch for noindex *and* sitemap exclusion — but
-  see `content-and-pages.md`: only the sitemap half is wired to a robots tag today.
+- `is_hidden_from_search` is one switch for noindex *and* sitemap exclusion.
+  `lib/page-meta.js` writes the tag, `api/sitemap.js` drops the URL.
 
 ## First-time project setup
 

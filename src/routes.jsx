@@ -6,8 +6,8 @@ import ScrollToTop from '@components/layout/ScrollToTop.jsx';
 
 /* Canonical redirect for the legacy singular path. A client-side
    `replace` navigation keeps the old link working while landing the
-   visitor on /programs/:slug; the Netlify layer issues the real 301
-   for crawlers (Phase 6). */
+   visitor on /programs/:slug; `vercel.json` issues the permanent
+   redirect for crawlers. */
 function ProgramRedirect() {
   const { slug } = useParams();
   return <Navigate to={`/programs/${slug}`} replace />;

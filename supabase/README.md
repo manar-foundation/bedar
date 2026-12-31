@@ -47,8 +47,9 @@ Then, in the hosted project's dashboard:
 2. **Authentication → Multi-Factor Authentication** — enable **TOTP (App
    Authenticator)**. Without this, `mfa.enroll()` fails and nobody can complete
    the enrolment screen.
-3. **Authentication → URL Configuration** — set the site URL and add the Netlify
-   deploy-preview pattern to the redirect allow-list.
+3. **Authentication → URL Configuration** — set the site URL and add the Vercel
+   preview pattern to the redirect allow-list. No `netlify.app` address belongs
+   there: that host is retired.
 
 Create the first user (Authentication → Users → *Add user*). The
 `handle_new_user` trigger gives the **first** account the `admin` role because

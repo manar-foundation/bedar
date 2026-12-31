@@ -27,13 +27,8 @@
       key the server reads with. A rule that cannot be read is not a
       rule.
 
-   Note also that `is_hidden_from_search` does not currently emit any
-   robots tag at all: `SeoSection.jsx` tells the editor it "adds
-   noindex", and only the sitemap half was ever built. Wiring the
-   robots tag to that column is the proper fix and is worth doing —
-   but it is a separate change with its own blast radius across every
-   page and item, and it would still not cover a draft-backed built
-   page. This list is the mechanism that actually holds THIS route.
+   For a page or item with a published row, use the dashboard switch:
+   it writes the same tag through `lib/page-meta.js`.
 
    HOW IT IS ENFORCED — BOTH HALVES, ON PURPOSE
    ----------------------------------------------------------------

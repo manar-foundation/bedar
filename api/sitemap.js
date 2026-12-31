@@ -1,5 +1,8 @@
 import { canRead, readSetting, selectPublic } from '../lib/supabase-rest.js';
-import { siteOrigin } from '../lib/site-url.js';
+import { isSelfCanonical } from '../lib/page-meta.js';
+import { canonicalOrigin } from '../lib/site-url.js';
+import { isNoindexPath } from '../src/content/noindex-paths.js';
+import { publicPath } from '../src/content/route-aliases.js';
 
 /* ================================================================
    GET /sitemap.xml  →  this handler (see the rewrite in vercel.json).
@@ -47,25 +50,8 @@ const STATIC_FALLBACK = [
   '/blog',
   '/news',
   '/contact-us',
+  '/osos',
 ];
-
-/**
- * The canonical form of a stored path.
- *
- * Two of the migrated programmes are stored under the legacy
- * singular `/program/:slug`, which `vercel.json` 301s to the plural.
- * A sitemap that lists a URL which redirects is a sitemap that
- * wastes crawl budget and reports a warning in Search Console, so
- * the canonical target is listed instead of the stored path.
- */
-function canonicalPath(path) {
-  const value = String(path ?? '').trim();
-  if (!value.startsWith('/')) return '';
-  const plural = value.replace(/^\/program\//, '/programs/');
-  // A trailing slash on anything but the root is a second URL for
-  // the same page.
-  return plural.length > 1 ? plural.replace(/\/+$/, '') : '/';
-}
 
 function xmlEscape(value) {
   return String(value)
@@ -81,7 +67,7 @@ function loc(origin, path) {
   // Arabic slugs are legal here (`collection_items_slug_shape` only
   // forbids whitespace and slashes), and a sitemap must carry them
   // percent-encoded.
-  return xmlEscape(encodeURI(`${origin}${path === '/' ? '' : path}`) || origin);
+  return xmlEscape(encodeURI(`${origin}${path}`));
 }
 
 function isoDate(value) {
@@ -91,13 +77,16 @@ function isoDate(value) {
 }
 
 export default async function handler(req, res) {
-  const origin = siteOrigin(req);
+  // Replaced below by the dashboard's own address once it is read: a
+  // sitemap must list URLs that answer, not URLs that redirect.
+  let origin = canonicalOrigin(req);
 
   /** path → lastmod, deduplicated: a path may only appear once. */
   const urls = new Map();
   const add = (path, lastmod) => {
-    const clean = canonicalPath(path);
-    if (!clean) return;
+    // Resolved to the address that answers — see `route-aliases.js`.
+    const clean = publicPath(path);
+    if (!clean || isNoindexPath(clean)) return;
     const existing = urls.get(clean);
     // Keep the most recent lastmod when two rows resolve to one URL.
     if (!existing || (lastmod && lastmod > existing)) urls.set(clean, lastmod || existing || '');
@@ -108,7 +97,11 @@ export default async function handler(req, res) {
 
   if (canRead()) {
     try {
-      const seo = await readSetting('seo').catch(() => null);
+      const [seo, organization] = await Promise.all([
+        readSetting('seo').catch(() => null),
+        readSetting('organization').catch(() => null),
+      ]);
+      origin = canonicalOrigin(req, organization);
       if (seo && seo.sitemapEnabled === false) {
         // An administrator has switched the sitemap off. Answer 404
         // rather than an empty <urlset>, which Search Console reads
@@ -121,16 +114,18 @@ export default async function handler(req, res) {
       const [pages, items] = await Promise.all([
         selectPublic(
           'pages?state=eq.published&is_hidden_from_search=is.false' +
-            '&select=path,updated_at&order=path.asc',
+            '&select=path,canonical_url,updated_at&order=path.asc',
         ),
         selectPublic(
           'collection_items?state=eq.published&is_hidden_from_search=is.false' +
-            '&select=path,updated_at,published_at&order=published_at.desc.nullslast',
+            '&select=path,canonical_url,updated_at,published_at&order=published_at.desc.nullslast',
         ),
       ]);
 
-      for (const page of pages ?? []) add(page.path, isoDate(page.updated_at));
-      for (const item of items ?? []) {
+      // A row that names another page as its canonical is not listed.
+      const listed = (rows) => (rows ?? []).filter((row) => isSelfCanonical(row, origin));
+      for (const page of listed(pages)) add(page.path, isoDate(page.updated_at));
+      for (const item of listed(items)) {
         add(item.path, isoDate(item.updated_at || item.published_at));
       }
       live = urls.size > 0;
@@ -143,7 +138,7 @@ export default async function handler(req, res) {
   // built-in routes, and a sitemap listing them beats a 500.
   if (!live) for (const path of STATIC_FALLBACK) add(path, '');
 
-  const blocked = excluded.map((path) => canonicalPath(path)).filter(Boolean);
+  const blocked = excluded.map((path) => publicPath(path)).filter(Boolean);
 
   const body = [...urls.entries()]
     // A prefix match, so excluding `/admin` also excludes everything
