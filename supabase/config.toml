@@ -156,7 +156,7 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-# The dev server. Netlify deploy previews and www.bedar.org are set
+# The dev server. Vercel previews and www.bedar.org are set
 # in the hosted project's Auth settings, not here.
 site_url = "http://localhost:5173"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.

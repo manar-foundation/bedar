@@ -76,7 +76,7 @@ export function validateRedirect({ from_path, to_path }, existing = [], id = nul
 
   if (from && to && from === to) errors.to_path = 'لا يمكن تحويل المسار إلى نفسه';
 
-  // A → B → C is one hop too many for Netlify, and a chain that
+  // A → B → C costs the visitor an extra round trip, and a chain that
   // resolves at the second hop is an SEO own-goal. The database
   // repoints automatic rows to avoid this; a manual entry that
   // recreates it gets warned instead of silently accepted.

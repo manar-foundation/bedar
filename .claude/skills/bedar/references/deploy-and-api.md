@@ -6,9 +6,8 @@ Vercel builds from GitHub `main` on every push (`npm run build` → `dist`,
 Node major pinned by `.nvmrc`). Branches get preview deployments.
 `vercel.json` holds: the permanent `/program/*` → `/programs/*` redirect, the
 rewrites below, security headers, and immutable caching for `/assets/*`.
-`netlify.toml` is a leftover from the previous host; Vercel ignores it and it does
-**not** carry the rewrites below, so `/robots.txt` and `/sitemap.xml` only work on
-Vercel.
+Vercel is the only host. The site used to run on Netlify too; that copy is retired
+(2026-12-31), so do not add Netlify configuration back.
 
 **Rewrites, in order (first match wins, and function rewrites come before the SPA
 fallback):**

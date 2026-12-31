@@ -708,9 +708,7 @@ auto-detected from Vite (`npm run build` → `dist`); `.nvmrc` pins the Node maj
 `vercel.json` holds the SPA fallback rewrite (required — without it a hard
 refresh on `/programs` returns a 404), the permanent `/program/*` →
 `/programs/*` redirect, security headers, and immutable caching for
-fingerprinted assets. `netlify.toml` is kept for the previous host and is
-ignored by Vercel — note that it does NOT carry the two rewrites below, so
-`/robots.txt` and `/sitemap.xml` only work on Vercel.
+fingerprinted assets. Vercel is the only host.
 
 **Two paths are served by functions, not by files.** They are rewrites listed
 BEFORE the SPA fallback, so they win over it:
