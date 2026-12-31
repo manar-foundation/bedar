@@ -1,5 +1,7 @@
-import { isEmail, readBody } from '../lib/form-request.js';
+import { isEmail, readBody, refusedOnPreview } from '../lib/form-request.js';
+import { notifyNewContact } from '../lib/notify.js';
 import { verifyCaptcha } from '../lib/recaptcha.js';
+import { siteOrigin } from '../lib/site-url.js';
 import { canWrite, insertRow } from '../lib/supabase-rest.js';
 
 /* ================================================================
@@ -20,10 +22,11 @@ import { canWrite, insertRow } from '../lib/supabase-rest.js';
 
    THE DATABASE IS THE DELIVERY
    ----------------------------------------------------------------
-   No mail is sent from this path and no third party stands between
-   the visitor pressing send and the enquiry being readable in the
-   dashboard. Success means exactly one thing — the row is in
-   `form_submissions`.
+   No third party stands between the visitor pressing send and the
+   enquiry being readable in the dashboard. Success means exactly one
+   thing — the row is in `form_submissions`. The email alert that may
+   follow (`lib/notify.js`) is a pointer to that row; it cannot fail
+   the submission and is off until it is configured.
 
    Which is why a missing `SUPABASE_SERVICE_ROLE_KEY` is a hard 500
    and not a warning: an accepted submission that was not stored is
@@ -45,6 +48,9 @@ export default async function handler(req, res) {
   // Honeypot — a real person never fills a hidden field. Bots that do
   // get a 200 so they think it worked and move on; nothing is stored.
   if (body._honeypot) return res.status(200).json({ ok: true });
+
+  // One database serves every deployment — see `isPreview`.
+  if (refusedOnPreview(res)) return undefined;
 
   const captcha = await verifyCaptcha(body.captchaToken, {
     remoteIp: req.headers?.['x-forwarded-for']?.split(',')[0]?.trim(),
@@ -99,6 +105,9 @@ export default async function handler(req, res) {
     console.error('contact submission could not be stored:', err);
     return res.status(500).json({ error: 'تعذّر حفظ الرسالة. حاول مرة أخرى لاحقاً.' });
   }
+
+  // Awaited because a serverless function is frozen once it answers.
+  await notifyNewContact(siteOrigin(req));
 
   return res.status(200).json({ ok: true, stored: true });
 }

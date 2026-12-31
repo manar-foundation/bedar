@@ -1,4 +1,4 @@
-import { isEmail, readBody } from '../lib/form-request.js';
+import { isEmail, readBody, refusedOnPreview } from '../lib/form-request.js';
 import { verifyCaptcha } from '../lib/recaptcha.js';
 import { canWrite, insertRow } from '../lib/supabase-rest.js';
 
@@ -47,6 +47,9 @@ export default async function handler(req, res) {
 
   // Honeypot — see api/contact.js.
   if (body._honeypot) return res.status(200).json({ ok: true });
+
+  // One database serves every deployment — see `isPreview`.
+  if (refusedOnPreview(res)) return undefined;
 
   const captcha = await verifyCaptcha(body.captchaToken, {
     remoteIp: req.headers?.['x-forwarded-for']?.split(',')[0]?.trim(),

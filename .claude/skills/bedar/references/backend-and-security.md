@@ -7,6 +7,9 @@ foundations → profiles → media → redirects → pages → collections →
 global_content → versions → realtime → services → form_submissions → seo_settings.
 
 Add a change as a **new, later-timestamped migration**; never edit an applied one.
+**A new function is callable by any visitor** at `/rest/v1/rpc/<name>` until it is
+revoked from `public, anon, authenticated`; grant back only what a client calls
+(see `20261231120000_restrict_function_execute.sql`).
 `npm run db:push` applies to the linked project; `npm run db:reset` rebuilds a
 local DB from zero (needs Docker) — the fastest check that migrations apply cleanly.
 If `db push` fails with `must be owner of table objects` on `storage.objects`
