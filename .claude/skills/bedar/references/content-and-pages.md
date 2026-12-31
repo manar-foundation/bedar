@@ -102,7 +102,13 @@ adding one. An id with no entry in the map renders the name only.
 
 ### Announcement bar
 Edit `announcement` in `content/site.js` (text, `ctaLabel`, `href`, `enabled`).
+Off since Dec 2026, when أُسُس سورية applications closed.
 See `brand-and-design.md`.
+
+### Open / close أُسُس سورية applications
+`APPLICATIONS_OPEN` in `content/usus-syria.js` switches every apply button on
+`/osos`, the closed notice and the `/osos/thank-you` redirect. Reopening also
+needs a check of `APPLY_URL`, new thank-you dates and `announcement.enabled`.
 
 ### Hold a route out of search
 Add the path to `content/noindex-paths.js`. It is enforced **twice on purpose**:
