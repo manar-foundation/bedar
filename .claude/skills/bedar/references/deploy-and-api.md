@@ -100,7 +100,7 @@ convenient made the bug invisible.
 
 ## Forms (contact + newsletter)
 
-**Submissions are saved to the database. Nothing is emailed.** The footer
+**Submissions are saved to the database, and that is the delivery.** The footer
 newsletter and the contact form post (plain `fetch`, via
 `src/services/publicForms.js`) to `api/contact.js` / `api/newsletter.js`, which:
 
@@ -116,6 +116,11 @@ means, the row exists.** The administrator reads submissions at
 - A **repeat newsletter address is a success**: the partial unique index
   `form_submissions_newsletter_email_key` on `lower(email)` makes PostgREST answer
   409, which the endpoint maps to `200 {alreadySubscribed:true}`.
+- **Previews refuse both forms with a 503** (`refusedOnPreview`), because every
+  deployment shares the one production database.
+- **Email alert, contact form only:** `lib/notify.js`, through Mailjet. Off until
+  `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `NOTIFY_FROM` and `NOTIFY_TO` are set.
+  It carries a dashboard link and no visitor data, and never fails a submission.
 - If the dashboard inbox is empty, check `SUPABASE_SERVICE_ROLE_KEY` first.
 - Each form fires a dashboard-named analytics event on confirmed success
   (`integrations.formEvents.*` → `utils/analytics.js`).
@@ -144,7 +149,12 @@ Plain `npm run dev` serves no `api/` functions: form fetches 404 and
 Per-page title/description: `useSeo` (client) + `api/html.js` (server).
 Organisation JSON-LD: edited in إعدادات SEO, emitted by `api/html.js` and
 `SiteSchema`. Redirects: dashboard table + the 301 trigger. noindex for built
-pages: `content/noindex-paths.js` (see `content-and-pages.md`). Known advisory:
-`react-router` GHSA-qwww-vcr4-c8h2 affects RSC mode only; this app is a
-client-only SPA, so it is not reachable — don't `npm audit fix --force`
-(it would downgrade seven minors).
+pages: `content/noindex-paths.js` (see `content-and-pages.md`). Packages:
+`npm audit` was clean on 2026-12-31. Use plain `npm audit fix`, never `--force`
+(it can downgrade).
+
+## Checks on GitHub
+
+`.github/workflows/checks.yml` runs lint, tests (`npm test`, files in `tests/`),
+the build and the no-Supabase-in-the-shell check on every PR and push to `main`.
+Vercel does **not** wait for it: only branch protection can block a merge.

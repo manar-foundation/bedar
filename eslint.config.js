@@ -30,7 +30,7 @@ export default [
     // `api/` (Vercel serverless functions) and `lib/` (their shared
     // helpers) run in Node, not the browser — they read `process.env`
     // and never ship in the client bundle. Give them Node globals.
-    files: ['api/**/*.js', 'lib/**/*.js'],
+    files: ['api/**/*.js', 'lib/**/*.js', 'tests/**/*.js'],
     languageOptions: { globals: globals.node },
   },
   {

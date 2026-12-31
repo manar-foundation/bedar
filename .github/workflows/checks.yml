@@ -1,0 +1,33 @@
+name: Checks
+
+# Runs on every pull request and on every push to main. Needs no
+# secret: without Supabase variables the site builds from its seed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      # The dashboard's client must never load on the public pages.
+      - name: Supabase stays out of the public bundle
+        run: "! grep -q supabase dist/shell.html"
