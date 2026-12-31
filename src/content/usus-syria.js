@@ -134,8 +134,33 @@ const APPLY_URL =
 
 const APPLY_LABEL = 'قدّم الآن';
 
+/**
+ * Are applications open? ONE SWITCH for the whole programme.
+ *
+ * `false` since Dec 2026: the Zoho form now answers "باب التسجيل قد
+ * أُغلق". While it is false `/osos` draws no apply button, says the
+ * registration is closed (`closed` below), drops the lines that promise
+ * an open door, and `/osos/thank-you` — whose dates have passed —
+ * sends visitors to `/osos`.
+ *
+ * To reopen: set it to `true`, check `APPLY_URL`, update the dates in
+ * `ususSyriaThankYou`, and re-enable `announcement` in `site.js`.
+ */
+export const APPLICATIONS_OPEN = false;
+
 export const ususSyria = {
   slug: 'usus-syria',
+
+  /* Shown in place of the apply calls while `APPLICATIONS_OPEN` is
+     false. The wording follows the message on the client's own closed
+     Zoho form. */
+  closed: {
+    status: 'أُغلق باب التسجيل',
+    title: 'أُغلق باب التسجيل في برنامج أُسُس سورية',
+    lede: 'شكرًا لاهتمامكم بالمشاركة في برنامج أُسُس سورية. نتطلع إلى مشاركتكم في فرصنا وبرامجنا القادمة.',
+    cta: { label: 'كل البرامج', href: '/programs' },
+    audienceLede: 'شروط المشاركة في المشروع:',
+  },
 
   seo: {
     title: 'مشروع أُسُس سورية | مسرعة أعمال متخصصة لتمكين مشاريع الريادة المجتمعية في دمشق',
@@ -624,11 +649,10 @@ export const ususSyria = {
         partnership — and the MOU caution in the §8 note applies here in
         full: showing a mark claims more than a name).
 
-        NONE OF THE FOUR HAS ARTWORK YET, so each renders as its name
-        through the same `PartnerPlate` fallback the partners use. Three
-        are Latin wordmarks (DIGIT, TechTown, Startup Grind) and one is
-        Arabic; key them in `PARTNER_LOGOS` as the client supplies the
-        files. Kept as its own band — not folded into §8 — because the
+        Every member has artwork, keyed by `id` in `PARTNER_LOGOS`; one
+        added without a file renders as its name through the same
+        `PartnerPlate` fallback the partners use. arabs/startups joined
+        in Dec 2026. Kept as its own band — not folded into §8 — because the
         brief gives it its own heading and number. */
   ecosystem: {
     eyebrow: 'منظومة الدعم',
@@ -638,6 +662,7 @@ export const ususSyria = {
       { id: 'startup-grind', name: 'Startup Grind' },
       { id: 'ssci', name: 'الجمعية العلمية السورية للمعلوماتية' },
       { id: 'riyada-plus', name: 'ريادة +' },
+      { id: 'arabs-startups', name: 'arabs/startups' },
     ],
   },
 };

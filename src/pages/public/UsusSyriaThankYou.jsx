@@ -1,6 +1,8 @@
+import { Navigate } from 'react-router-dom';
+
 import { Section, ProcessSteps } from '@components/ui';
 import { useSeo } from '@hooks/useSeo.js';
-import { ususSyriaThankYou as copy } from '@content/usus-syria.js';
+import { APPLICATIONS_OPEN, ususSyriaThankYou as copy } from '@content/usus-syria.js';
 import logoManar from '@assets/partners/manar.svg';
 import logoBedarWhite from '@assets/bedar-logo-white.svg';
 
@@ -11,9 +13,14 @@ import logoBedarWhite from '@assets/bedar-logo-white.svg';
  * `content/noindex-paths.js`. Both logos are white artwork, so the page
  * stays on the site's dark surface. It sits under the FIXED navbar with
  * no hero above it, so it reserves the navbar height itself, like the 404.
+ *
+ * While applications are closed nobody can submit the form and the dates
+ * in the copy have passed, so the page sends visitors to /osos instead.
  */
 export default function UsusSyriaThankYou() {
   useSeo(copy.seo);
+
+  if (!APPLICATIONS_OPEN) return <Navigate to="/osos" replace />;
 
   return (
     <Section size="lg" className="pt-(--nav-h)">

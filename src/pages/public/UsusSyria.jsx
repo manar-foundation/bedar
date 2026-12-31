@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Handshake,
   HeartPulse,
+  Lock,
   MapPin,
   MessagesSquare,
   Network,
@@ -39,7 +40,7 @@ import {
 import { Reveal, RevealOnMount, Stagger, StaggerItem } from '@components/motion/Reveal.jsx';
 import { useContent } from '@context/ContentContext.jsx';
 import { useSeo } from '@hooks/useSeo.js';
-import { ususSyria } from '@content/usus-syria.js';
+import { APPLICATIONS_OPEN, ususSyria } from '@content/usus-syria.js';
 import { pageBanners } from '@content/page-banners.js';
 import coverFallback from '@assets/banners/usus-syria.webp';
 import programLogo from '@assets/programs/usus-syria-logo.svg';
@@ -53,6 +54,7 @@ import logoTechTown from '@assets/partners/techtown.webp';
 import logoStartupGrind from '@assets/partners/startup-grind.svg';
 import logoSsci from '@assets/partners/ssci.png';
 import logoRiyadaPlus from '@assets/partners/riyada-plus.svg';
+import logoArabsStartups from '@assets/partners/arabs-startups.webp';
 import photoWalidAlsafadi from '@assets/experts/usus-syria/walid-alsafadi.webp';
 import photoMohammadKawwas from '@assets/experts/usus-syria/mohammad-kawwas.webp';
 import photoSinanHatahet from '@assets/experts/usus-syria/sinan-hatahet.webp';
@@ -301,6 +303,7 @@ const PARTNER_LOGOS = {
   'startup-grind': logoStartupGrind,
   ssci: logoSsci,
   'riyada-plus': logoRiyadaPlus,
+  'arabs-startups': logoArabsStartups,
 };
 
 /* The one box every mark in §8 is fitted into — the organiser's row
@@ -557,6 +560,7 @@ export default function UsusSyria() {
 
   const {
     hero,
+    closed,
     facts,
     challenges,
     about,
@@ -671,16 +675,24 @@ export default function UsusSyria() {
           </RevealOnMount>
         }
         actions={
-          <Button
-            variant="accent"
-            size="lg"
-            {...applyLinkProps(hero.cta)}
-            /* ArrowLeft unmirrored — in RTL "forward" is leftward,
-               so the plain glyph already points the right way. */
-            iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
-          >
-            {hero.cta.label}
-          </Button>
+          APPLICATIONS_OPEN ? (
+            <Button
+              variant="accent"
+              size="lg"
+              {...applyLinkProps(hero.cta)}
+              /* ArrowLeft unmirrored — in RTL "forward" is leftward,
+                 so the plain glyph already points the right way. */
+              iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
+            >
+              {hero.cta.label}
+            </Button>
+          ) : (
+            /* A status, not a disabled button: there is nothing to press. */
+            <p className="inline-flex items-center gap-2.5 rounded-md border border-white/15 bg-white/5 px-5 py-3 text-base font-semibold text-ink">
+              <Lock className="size-4 shrink-0 text-brand-200" aria-hidden="true" />
+              {closed.status}
+            </p>
+          )
         }
       />
 
@@ -766,14 +778,16 @@ export default function UsusSyria() {
             {challenges.note}
           </p>
 
-          <Button
-            variant="outline"
-            size="lg"
-            {...applyLinkProps(challenges.cta)}
-            iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
-          >
-            {challenges.cta.label}
-          </Button>
+          {APPLICATIONS_OPEN ? (
+            <Button
+              variant="outline"
+              size="lg"
+              {...applyLinkProps(challenges.cta)}
+              iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
+            >
+              {challenges.cta.label}
+            </Button>
+          ) : null}
         </Reveal>
       </Section>
 
@@ -847,9 +861,11 @@ export default function UsusSyria() {
 
         {/* The brief's closing line on the sector list: priority, not a
             gate — the door stays open to every sector. */}
-        <Reveal as="p" className="mt-8 leading-relaxed text-ink-secondary">
-          {about.sectorsNote}
-        </Reveal>
+        {APPLICATIONS_OPEN ? (
+          <Reveal as="p" className="mt-8 leading-relaxed text-ink-secondary">
+            {about.sectorsNote}
+          </Reveal>
+        ) : null}
       </Section>
 
       <SectionSeam />
@@ -926,16 +942,18 @@ export default function UsusSyria() {
           })}
         </Stagger>
 
-        <Reveal className="mt-12 flex justify-center">
-          <Button
-            variant="outline"
-            size="lg"
-            {...applyLinkProps(benefits.cta)}
-            iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
-          >
-            {benefits.cta.label}
-          </Button>
-        </Reveal>
+        {APPLICATIONS_OPEN ? (
+          <Reveal className="mt-12 flex justify-center">
+            <Button
+              variant="outline"
+              size="lg"
+              {...applyLinkProps(benefits.cta)}
+              iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
+            >
+              {benefits.cta.label}
+            </Button>
+          </Reveal>
+        ) : null}
       </Section>
 
       <SectionSeam />
@@ -958,7 +976,7 @@ export default function UsusSyria() {
       <Section tone="dark">
         <SectionHeading
           title={audience.title}
-          lede={audience.lede}
+          lede={APPLICATIONS_OPEN ? audience.lede : closed.audienceLede}
           align="center"
           tone="inverse"
           className="mb-12"
@@ -978,16 +996,18 @@ export default function UsusSyria() {
           ))}
         </Stagger>
 
-        <Reveal className="mt-12 flex justify-center">
-          <Button
-            variant="inverse"
-            size="lg"
-            {...applyLinkProps(audience.cta)}
-            iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
-          >
-            {audience.cta.label}
-          </Button>
-        </Reveal>
+        {APPLICATIONS_OPEN ? (
+          <Reveal className="mt-12 flex justify-center">
+            <Button
+              variant="inverse"
+              size="lg"
+              {...applyLinkProps(audience.cta)}
+              iconEnd={<ArrowLeft className="size-4" aria-hidden="true" />}
+            >
+              {audience.cta.label}
+            </Button>
+          </Reveal>
+        ) : null}
       </Section>
 
       <SectionSeam />
@@ -1181,12 +1201,13 @@ export default function UsusSyria() {
              The site's standard closing band, carrying the brief's
              own heading, paragraph and button. Unlike the hackathon
              — a past program with no form left to point at — this one
-             is open, so the page closes on its call to apply rather
-             than on the generic contact band. */}
+             has its own form, so the page closes on its call to apply
+             rather than on the generic contact band. Once applications
+             close it says so here and points at the programmes list. */}
       <CtaBand
-        title={closing.title}
-        lede={closing.lede}
-        cta={closing.cta}
+        title={APPLICATIONS_OPEN ? closing.title : closed.title}
+        lede={APPLICATIONS_OPEN ? closing.lede : closed.lede}
+        cta={APPLICATIONS_OPEN ? closing.cta : closed.cta}
         /* The programme's mark instead of the site's spiral. Sized on
            its WIDTH, not its height: the spiral is a 32px icon, but
            this is a two-line wordmark at 1.66:1, and pinning its
@@ -1318,10 +1339,8 @@ export default function UsusSyria() {
              The support-ecosystem row the final brief adds after the
              partners — the actors backing the programme, listed apart
              from the شركاء because an ecosystem backer is a different
-             claim from a signed partner (and none has a mark yet, so
-             each renders as its name through the same `PartnerPlate`
-             fallback). Its own band because the brief gives it its own
-             heading and number; see the `ecosystem` note in the content
+             claim from a signed partner. Its own band because the brief
+             gives it its own heading and number; see the `ecosystem` note in the content
              file. `size="sm"`, mirroring §8, so neither closing row
              out-weighs the CTA above them. */}
       {ecosystem?.items?.length ? (
@@ -1332,14 +1351,13 @@ export default function UsusSyria() {
                 over an empty slot. */}
             <SectionHeading title={ecosystem.eyebrow} align="center" size="sm" className="mb-10" />
 
-            {/* Flex-wrap, not a 4-up grid: with five members a grid strands
-                the last one at the row's start, and a centred trailing
-                row is what the page does everywhere else. */}
+            {/* Flex-wrap, not a grid, so a short trailing row stays
+                centred. Six members run 3-up at `lg`: two even rows. */}
             <Stagger className="mx-auto flex max-w-4xl flex-wrap justify-center gap-4">
               {ecosystem.items.map((member) => (
                 <StaggerItem
                   key={member.id}
-                  className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
+                  className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)]"
                 >
                   <PartnerPlate entry={member} />
                 </StaggerItem>
@@ -1358,13 +1376,16 @@ export default function UsusSyria() {
              (`APPLY_URL` is now the Zoho URL and every "قدّم الآن" on
              the page opens it in a new window), so the page closes on
              a second registration call rather than on the form itself —
-             the client's Nov 2026 instruction. */}
-      <CtaBand
-        title="سجّل الآن في برنامج أُسُس سورية"
-        lede={closing.lede}
-        cta={closing.cta}
-        mark={<img src={programLogo} alt="" className="h-auto w-28 lg:w-32" />}
-      />
+             the client's Nov 2026 instruction. Only while applications
+             are open: it repeats §7, and one closed notice is enough. */}
+      {APPLICATIONS_OPEN ? (
+        <CtaBand
+          title="سجّل الآن في برنامج أُسُس سورية"
+          lede={closing.lede}
+          cta={closing.cta}
+          mark={<img src={programLogo} alt="" className="h-auto w-28 lg:w-32" />}
+        />
+      ) : null}
     </div>
   );
 }

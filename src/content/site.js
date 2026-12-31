@@ -53,9 +53,13 @@ export const navigation = [
  * Announcement bar — the thin strip above the navbar. Text, button
  * label and link are separate fields so the dashboard can edit each;
  * `enabled: false` removes the bar AND the space it reserves.
+ *
+ * Off since Dec 2026: applications to أُسُس سورية are closed. Turn it
+ * back on together with `APPLICATIONS_OPEN` in `content/usus-syria.js`
+ * — this text invites people to apply.
  */
 export const announcement = {
-  enabled: true,
+  enabled: false,
   text: 'مشروع أُسُس سورية: مسرعة أعمال متخصصة لتمكين مشاريع الريادة المجتمعية في دمشق',
   ctaLabel: 'ابدأ رحلتك اليوم',
   href: '/osos',
